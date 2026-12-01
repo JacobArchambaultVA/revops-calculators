@@ -9,7 +9,9 @@
 
 set -euo pipefail
 
-source "$(dirname "${BASH_SOURCE[0]}")/lib/cost_common.sh"
+lib_dir="$(dirname "${BASH_SOURCE[0]}")/lib"
+source "$lib_dir/guards.sh"
+source "$lib_dir/print_cost_table.sh"
 
 base_dir="$HOME/source/repos"
 minutes_per_change="${1:-15}"

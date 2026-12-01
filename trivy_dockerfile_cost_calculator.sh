@@ -20,7 +20,7 @@ source "$lib_dir/guards.sh"
 source "$lib_dir/print_cost_table.sh"
 
 base_dir="$HOME/source/repos"
-minutes_per_change="${1:-30}"
+minutes_per_change="${1:-60}"
 annual_salary="${2:-125000}"
 mode="${3:-marker}"
 start_date="${TRIVY_START_DATE:-2026-03-09}"

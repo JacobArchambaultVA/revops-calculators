@@ -18,6 +18,33 @@ Run `git fetch` in each repo first so history is current. Run the scripts from a
 
 All costs use `count * annual_salary / 2080 work hours * minutes / 60`. Defaults: 15 minutes and $125k.
 
+## Fuller cost model
+
+By default every script reports a **floor**: touch time only. Set `COST_MODEL=1` to add low / expected / high / avoidable columns that also count waiting, rework, and a loaded salary rate. Per incident, with `actors` being each script's multiplier:
+
+```
+person-minutes = actors * minutes                      touch / context-switch time
+               + actors * P(blocked) * WAIT_MINUTES    time spent blocked on a fix, CI run, or answer
+               + FIX_MINUTES                           diagnosis and rework by whoever fixes it
+cost = person-minutes / 60 * (salary / 2080) * LOADED_MULTIPLIER
+```
+
+`avoidable` is the expected wait and fix cost minus an advance heads-up (`ANNOUNCE_MINUTES` per actor): the part attributable to the lack of communication.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `WAIT_MINUTES` | 30 | Minutes each blocked actor waits per incident |
+| `FIX_MINUTES` | 30 | Fixer diagnosis and rework minutes per incident |
+| `ANNOUNCE_MINUTES` | 5 | Per-actor cost of an advance heads-up |
+| `LOADED_MULTIPLIER` | 1.3 | Benefits and overhead on top of salary |
+| `BLOCKED_LOW` / `BLOCKED_EXPECTED` / `BLOCKED_HIGH` | 0.25 / 0.5 / 0.75 | Probability an actor was blocked rather than switching tasks |
+
+The defaults are placeholders. Calibrate them from CI run times, PR timestamps, and a short survey of affected people.
+
+```bash
+COST_MODEL=1 WAIT_MINUTES=45 FIX_MINUTES=60 bash trivy_dockerfile_cost_calculator.sh
+```
+
 ## Scripts
 
 ### `inspector_ignore_cost_calculator.sh`

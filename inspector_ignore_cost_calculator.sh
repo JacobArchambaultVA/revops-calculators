@@ -12,6 +12,7 @@ set -euo pipefail
 lib_dir="$(dirname "${BASH_SOURCE[0]}")/lib"
 source "$lib_dir/guards.sh"
 source "$lib_dir/print_cost_table.sh"
+source "$lib_dir/repo_metrics.sh"
 
 base_dir="$HOME/source/repos"
 minutes_per_change="${1:-15}"
@@ -23,10 +24,11 @@ require_dir "$base_dir"
 
 cd "$base_dir"
 
-for repo in ped-services*/; do
-  repo="${repo%/}"
-  git -C "$repo" rev-parse --is-inside-work-tree >/dev/null 2>&1 || continue
+# metric_inspector_ignore_count <repo_dir> - commits that touched an .inspector-ignore file.
+metric_inspector_ignore_count() {
   # --full-history keeps merge commits that touched the file; the default simplification drops them.
-  count=$(git --no-pager -C "$repo" log --all --full-history --format=%H -- ':(glob)**/.inspector-ignore' | wc -l)
-  printf '%s\t%d\n' "$repo" "$count"
-done | print_cost_table "change count" "cost floor" "$minutes_per_change" "$annual_salary" "$actors_per_change" 0
+  git --no-pager -C "$1" log --all --full-history --format=%H -- ':(glob)**/.inspector-ignore' | wc -l
+}
+
+emit_repo_counts metric_inspector_ignore_count |
+  print_cost_table "change count" "cost floor" "$minutes_per_change" "$annual_salary" "$actors_per_change" 0 "change count" "cost floor" "$minutes_per_change" "$annual_salary" "$actors_per_change" 0

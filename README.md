@@ -13,7 +13,9 @@ Run `git fetch` in each repo first so history is current. Run the scripts from a
 ## Layout
 
 - `lib/guards.sh` - argument validation (`require_numbers`, `require_dir`).
-- `lib/print_cost_table.sh` - the shared cost table (`print_cost_table`).
+- `lib/print_cost_table.sh` - the shared cost table: `compute_cost_rows` (math) piped into `render_cost_table` (formatting), wrapped by `print_cost_table`.
+- `lib/cost_math.sh`, `lib/table_format.sh` - the awk functions behind those two stages.
+- `lib/repo_metrics.sh` - `emit_repo_counts`, the per-repo loop for the git-based calculators.
 - `lib/cancellation_common.sh` - repo discovery, the per-repo start date, and one function per cancellation metric (`metric_pr_count`, `metric_push_count`, `metric_rerun_count`), plus parallel helpers and API retry handling.
 
 All costs use `count * annual_salary / 2080 work hours * minutes / 60`. Defaults: 15 minutes and $125k.

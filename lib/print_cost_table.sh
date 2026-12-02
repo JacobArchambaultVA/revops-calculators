@@ -16,37 +16,25 @@
 # Env defaults: WAIT_MINUTES=30 FIX_MINUTES=30 ANNOUNCE_MINUTES=5 LOADED_MULTIPLIER=1.3
 #               BLOCKED_LOW=0.25 BLOCKED_EXPECTED=0.5 BLOCKED_HIGH=0.75
 # These defaults are placeholders: calibrate them from CI run times, PR timestamps, and a short survey.
+_print_cost_table_lib_dir="$(dirname "${BASH_SOURCE[0]}")"
+source "$_print_cost_table_lib_dir/cost_math.sh"
+source "$_print_cost_table_lib_dir/table_format.sh"
+
 print_cost_table() {
   awk -F '\t' -v count_label="$1" -v cost_label="$2" -v mins="$3" -v salary="$4" \
     -v mult="$5" -v with_since="$6" \
     -v model="${COST_MODEL:-0}" -v wait="${WAIT_MINUTES:-30}" -v fix="${FIX_MINUTES:-30}" \
     -v announce="${ANNOUNCE_MINUTES:-5}" -v loaded="${LOADED_MULTIPLIER:-1.3}" \
-    -v p_lo="${BLOCKED_LOW:-0.25}" -v p_mid="${BLOCKED_EXPECTED:-0.5}" -v p_hi="${BLOCKED_HIGH:-0.75}" '
-  function dashes(n,   s) { s = sprintf("%*s", n, ""); gsub(/ /, "-", s); return s }
-  function row(a, b, c, d, e, f, g, h) {
-    if (with_since) printf "%-45s  %10s  %*s  %12s", a, b, w, c, d
-    else printf "%-45s  %*s  %12s", a, w, c, d
-    if (model) printf "  %12s  %12s  %12s  %12s", e, f, g, h
-    printf "\n"
-  }
-  function incident_cost(n, p) {
-    return n * (mult * mins + mult * p * wait + fix) / 60 * hourly * loaded
-  }
-  function avoidable(n,   a) {
-    a = n * (mult * p_mid * wait + fix - mult * announce) / 60 * hourly * loaded
-    return a > 0 ? a : 0
-  }
-  function money(x) { return sprintf("$%.2f", x) }
-  function sep() {
-    row("----", "-----", dashes(length(count_label)), dashes(length(cost_label)), dashes(12), dashes(12), dashes(12), dashes(12))
-  }
+    -v p_lo="${BLOCKED_LOW:-0.25}" -v p_mid="${BLOCKED_EXPECTED:-0.5}" -v p_hi="${BLOCKED_HIGH:-0.75}" "
+  $COST_MATH_AWK
+  $TABLE_FORMAT_AWK
+  "'
   function data(label, since, n) {
-    row(label, since, sprintf("%d", n), money(n * rate), money(incident_cost(n, p_lo)),
+    row(label, since, sprintf("%d", n), money(floor_cost(n)), money(incident_cost(n, p_lo)),
         money(incident_cost(n, p_mid)), money(incident_cost(n, p_hi)), money(avoidable(n)))
   }
   BEGIN {
-    hourly = salary / 2080
-    rate = hourly * mins / 60 * mult
+    init_cost_rates()
     w = length(count_label) > 10 ? length(count_label) : 10
     row("repo", "since", count_label, cost_label, "low", "expected", "high", "avoidable")
     sep()
